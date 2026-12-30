@@ -80,8 +80,6 @@ custom_formats:
   score: 2000
 - name: MAX
   score: 2000
-- name: ATV
-  score: 1000
 - name: iT
   score: 1000
 - name: NF
@@ -138,11 +136,7 @@ custom_formats:
   score: 0
 - name: STAN
   score: 0
-- name: Foreign Release Groups
-  score: -900
 - name: Banned Groups
-  score: -999999
-- name: Banned Groups (Title)
   score: -999999
 - name: Banned WEBRip
   score: -999999
@@ -167,6 +161,10 @@ custom_formats:
 - name: VVC
   score: -999999
 - name: Xvid
+  score: -999999
+- name: ASL
+  score: -999999
+- name: German DL
   score: -999999
 custom_formats_radarr:
 - name: MA
