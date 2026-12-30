@@ -7,8 +7,9 @@ Everything upstream is kept unchanged. The additions below are appended as two n
 | --- | --- |
 | `ops/495.create-custom-profiles-1080p-2160p-remux.sql` | Creates 5 custom formats and 3 quality profiles. |
 | `ops/496.set-sensible-quality-size-limits.sql` | Sets size limits (MB per minute) for the Radarr and Sonarr quality definitions. |
+| `ops/497.create-anime-custom-profile-dual-audio-required.sql` | Creates a 4th profile, `Anime Custom`: `1080p Custom` plus a required Dual Audio. |
 
-To undo everything, revert the commit that added those two files (or delete them). Nothing upstream was edited.
+To undo everything, revert the commits that added those files (or delete them). Nothing upstream was edited.
 
 ## Why this exists
 
@@ -22,13 +23,14 @@ The profiles below fix those: explicit upgrade steps, a reachable cutoff, real s
 
 ## New profiles
 
-All three are used for both Radarr and Sonarr (same scores). Each is built from scratch around a small set of explicit scores; Dictionarry's safety bans are copied across from the matching upstream profile.
+The first three are used for both Radarr and Sonarr (`Anime Custom` is intended for Sonarr) (same scores). Each is built from scratch around a small set of explicit scores; Dictionarry's safety bans are copied across from the matching upstream profile.
 
 | Profile | Allowed qualities | Cutoff score |
 | --- | --- | --- |
 | `2160p Custom` | Bluray/WEB-DL 2160p, with Bluray/WEB-DL 1080p as a fallback group below it | 134000 |
 | `1080p Custom` | Bluray/WEB-DL 1080p only | 77000 |
 | `2160p Remux Custom` | Remux-2160p only (assign manually to chosen titles) | 92000 |
+| `Anime Custom` | Bluray/WEB-DL 1080p only, **Dual Audio required** (see below) | 577000 |
 
 Shared settings: upgrades allowed, **minimum upgrade increment 10000**, minimum custom format score -5000, language Any.
 WEBRip, 720p and lower are disabled in all three profiles, and `1080p Custom` never accepts 2160p.
@@ -52,6 +54,12 @@ The quality group (resolution/source ordering in the profile) is compared first,
 Release-group tiers (capped at 3000) and the smaller audio/streaming-service scores from Dictionarry (capped at 2000) are kept as **tiebreakers only**. They are below the increment, so they can choose between candidates but cannot trigger a replacement on their own. In `1080p Custom`, HDR is only a +5000 tiebreaker.
 
 Best case in `2160p Custom` is Bluray + AV1 + HDR10+/DV + Atmos = 134000, which is the cutoff. A file stops upgrading there. Each upgrade strictly raises the score, so files cannot flip back and forth.
+
+### Anime Custom (dual audio required)
+
+`Anime Custom` is identical to `1080p Custom` (same qualities, bans, scores, increment and size limits) except for one rule: the upstream `Dual Audio` format is scored **+500000** and the profile's minimum score is **400000**. The best score a release without Dual Audio can reach is under 200000, so every release without it is rejected. Releases that do match score 500000 plus the usual 1080p Custom scores; the cutoff is 577000 (500000 + the 77000 best case).
+
+The upstream `Dual Audio` format already matches `Dual Audio`, `Dual-Audio`, a bare `DUAL`, and language tags such as `JA+EN`, `ZH+EN`, `KO+EN` (and `EN+JA`). It does not match releases that list languages without a `+` (for example `EN JA`). `Banned Dual Audio Groups` (specific Latino dub groups that also say `DUAL`) stays banned. This profile was created because a previous Sonarr "Anime" profile scored Dual Audio at +300000 on top of otherwise normal scores and was deleted during the profile cleanup.
 
 ### Dolby Vision and HDR10+
 
@@ -85,6 +93,7 @@ Examples: a 2-hour film caps at about 36 GB in 2160p and 18 GB in 1080p. A 45-mi
 ## Known limitations
 
 - Audio, HDR and codec scoring reads the words in the release title. A release that does not state them scores as plain SDR/stereo and the lowest codec tier, even if the file itself has HDR or surround audio.
+- `Anime Custom` only helps series that are assigned to it by hand; Japanese-only releases (SubsPlease, Erai-raws and similar) are rejected by design.
 - `Banned UHD Bluray` is removed, so 2160p Blu-ray encodes from groups that Dictionarry does not list can be grabbed. The size limits and the other bans still apply.
 - `2160p Remux Custom` keeps `Banned Remux`, so only remuxes from Dictionarry's tiered groups pass.
 - These profiles are tuned to one household's displays and storage budget; they are not a replacement for the upstream recommendations.
